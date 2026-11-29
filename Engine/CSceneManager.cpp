@@ -11,7 +11,7 @@ CSceneManager::CSceneManager()
 
 	// Inicializa ponteiros das cenas	
 	// Cria a cena principal
-	uiCurrentScene = 7;
+	uiCurrentScene = 8;
 	iMenuCurrentScene = uiCurrentScene;
 	ChangeScene(uiCurrentScene);
 }
@@ -81,6 +81,8 @@ void CSceneManager::ProcessSceneInput(GLFWwindow* window, float deltaTime)
 		ChangeScene(6);
 	if (input.IsKeyJustPressed(GLFW_KEY_7))
 		ChangeScene(7);
+	if (input.IsKeyJustPressed(GLFW_KEY_8))
+		ChangeScene(8);
 	
 	// Processa input da cena atual
 	Scene->ProcessSceneInput(window, deltaTime);
@@ -129,6 +131,9 @@ void CSceneManager::ChangeScene(unsigned int _uiCurrentScene)
 		break;
 	case 7:
 		this->Scene = new Scene7();
+		break;
+	case 8:
+		this->Scene = new Scene8();
 		break;
 	}
 }

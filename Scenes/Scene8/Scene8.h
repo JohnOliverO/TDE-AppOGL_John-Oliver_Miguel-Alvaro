@@ -1,0 +1,93 @@
+#pragma once
+#include "Engine/CSceneBase.h"
+#include "Engine/CCamera.h"
+#include "Engine/CGridAxis.h"
+#include "Engine/CShader.h"
+#include "Engine/CTextures.h"
+#include "Engine/CTimer.h"
+#include "Engine/CText.h"
+#include "Engine/CAsset.h"
+#include "Engine/CPrimitives.h"
+
+
+
+class Scene8 : public CSceneBase
+{
+public:
+		Scene8();
+		~Scene8();
+
+		virtual void DrawScene(float deltaTime);
+        virtual void ProcessSceneInput(GLFWwindow* window, float deltaTime);
+
+		void ShowGUI();
+
+private:
+
+	// Camera
+	CCamera* pCamera;
+
+	// Axis
+	CGridAxis* pGridAxis;
+
+	// Shader
+	CShader* pShader;
+
+	// Textures
+	CTextures* pTextures;
+
+	// Timer
+	CTimer* pTimer;			
+
+	// Texto
+	CText* pText;			
+
+	// Terreno
+	CAsset* pTerrain;
+
+	// Caixas
+	CAsset* pBoxes;
+
+	// Cubo
+	CAsset* pCube;
+
+	// Piramide
+	CAsset* pPyramid;
+
+	// Casa
+	CAsset* pHouse;
+
+	// Quantidade de reflexão ambiente dos objetos
+	float ambientStrength;
+
+	// Ativa a GUI
+	bool bActiveGUI;
+
+	// Posição da fonte de luz
+	glm::vec3 lightPos;
+
+	// Lâmpada
+	CPrimitives pLamp;
+	float fSpeed;
+
+	// Brilho do reflexo especular
+	float Shininess;
+
+	// Cor da luz
+	glm::vec3 LightColor;
+
+	// Cor do asset
+	glm::vec4 assetColor;
+
+	// Casa
+	CAsset* pGrass1;
+
+	// Fog parameters
+	glm::vec4 FogColor;
+	float FogDensity;
+	int FogMode;
+	float FogStart;
+	float FogEnd;
+	bool FogEnable;
+};
+

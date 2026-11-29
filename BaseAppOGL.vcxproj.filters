@@ -82,6 +82,12 @@
     <ClCompile Include="Scenes\Scene7\Scene7.cpp">
       <Filter>Scenes\Scene7</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\CShadowMap.cpp">
+      <Filter>Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Scenes\Scene8\Scene8.cpp">
+      <Filter>Scenes\Scene8</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Engine\CInputManager.h">
@@ -182,6 +188,12 @@
     </ClInclude>
     <ClInclude Include="Scenes\Scene7\Scene7.h">
       <Filter>Scenes\Scene7</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\CShadowMap.h">
+      <Filter>Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Scenes\Scene8\Scene8.h">
+      <Filter>Scenes\Scene8</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -417,6 +429,9 @@
     </Filter>
     <Filter Include="Scenes\Scene7">
       <UniqueIdentifier>{0a8e1c1d-6993-4216-8286-17708afa40d3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Scenes\Scene8">
+      <UniqueIdentifier>{6a983cc7-2473-4253-be13-6a1ed8c0917e}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

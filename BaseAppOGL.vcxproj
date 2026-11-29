@@ -18,6 +18,7 @@
     <ClInclude Include="Engine\CSceneBase.h" />
     <ClInclude Include="Engine\CScreenQuad.h" />
     <ClInclude Include="Engine\CShader.h" />
+    <ClInclude Include="Engine\CShadowMap.h" />
     <ClInclude Include="Engine\CSkybox.h" />
     <ClInclude Include="Engine\CTerrain.h" />
     <ClInclude Include="Engine\CText.h" />
@@ -44,6 +45,7 @@
     <ClInclude Include="Scenes\Scene5\Scene5.h" />
     <ClInclude Include="Scenes\Scene6\Scene6.h" />
     <ClInclude Include="Scenes\Scene7\Scene7.h" />
+    <ClInclude Include="Scenes\Scene8\Scene8.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Engine\CGridAxis.cpp" />
@@ -51,6 +53,7 @@
     <ClCompile Include="Engine\CPrimitives.cpp" />
     <ClCompile Include="Engine\CSceneBase.cpp" />
     <ClCompile Include="Engine\CScreenQuad.cpp" />
+    <ClCompile Include="Engine\CShadowMap.cpp" />
     <ClCompile Include="Engine\CSkybox.cpp" />
     <ClCompile Include="Engine\CTerrain.cpp" />
     <ClCompile Include="Engine\CText.cpp" />
@@ -73,6 +76,7 @@
     <ClCompile Include="Scenes\Scene5\Scene5.cpp" />
     <ClCompile Include="Scenes\Scene6\Scene6.cpp" />
     <ClCompile Include="Scenes\Scene7\Scene7.cpp" />
+    <ClCompile Include="Scenes\Scene8\Scene8.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Scenes\Common\Assets.frag" />

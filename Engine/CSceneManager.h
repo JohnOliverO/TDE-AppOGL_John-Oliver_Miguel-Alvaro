@@ -8,6 +8,7 @@
 #include "Scenes/Scene5/Scene5.h"
 #include "Scenes/Scene6/Scene6.h"
 #include "Scenes/Scene7/Scene7.h"
+#include "Scenes/Scene8/Scene8.h"
 
 
 
