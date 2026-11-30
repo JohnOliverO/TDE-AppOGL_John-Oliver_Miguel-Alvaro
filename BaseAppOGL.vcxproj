@@ -79,6 +79,7 @@
     <ClCompile Include="Scenes\Scene8\Scene8.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="packages.config" />
     <None Include="Scenes\Common\Assets.frag" />
     <None Include="Scenes\Common\Assets.vert" />
     <None Include="Scenes\Common\axis.frag" />
@@ -87,12 +88,18 @@
     <None Include="Scenes\Common\Blend.vert" />
     <None Include="Scenes\Common\ColorLightFog.frag" />
     <None Include="Scenes\Common\ColorLightFog.vert" />
+    <None Include="Scenes\Common\ColorLightFogShadow.frag" />
+    <None Include="Scenes\Common\ColorLightFogShadow.vert" />
+    <None Include="Scenes\Common\DebugDepth.frag" />
+    <None Include="Scenes\Common\DebugDepth.vert" />
     <None Include="Scenes\Common\Fog.frag" />
     <None Include="Scenes\Common\Fog.vert" />
     <None Include="Scenes\Common\grid.frag" />
     <None Include="Scenes\Common\grid.vert" />
     <None Include="Scenes\Common\Light.frag" />
     <None Include="Scenes\Common\Light.vert" />
+    <None Include="Scenes\Common\ShadowDepth.frag" />
+    <None Include="Scenes\Common\ShadowDepth.vert" />
     <None Include="Scenes\Common\Skybox.frag" />
     <None Include="Scenes\Common\Skybox.vert" />
     <None Include="Scenes\Common\Text2D.frag" />
@@ -190,5 +197,12 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
+    <Import Project="packages\glm.1.0.3\build\native\glm.targets" Condition="Exists('packages\glm.1.0.3\build\native\glm.targets')" />
   </ImportGroup>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>Este projeto faz referência a pacotes do NuGet que não estão presentes neste computador. Use a Restauração de Pacotes do NuGet para baixá-los.  Para obter mais informações, consulte http://go.microsoft.com/fwlink/?LinkID=322105. O arquivo ausente é {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('packages\glm.1.0.3\build\native\glm.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\glm.1.0.3\build\native\glm.targets'))" />
+  </Target>
 </Project>

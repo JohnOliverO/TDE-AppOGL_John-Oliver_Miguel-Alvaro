@@ -18,13 +18,24 @@ Scene8::Scene8()
 	pText = new CText();
 	pText->InitTextManager();
 
+	// Cria o gerenciador de Shadow Map
+	pShadowMap = NULL;
+	pShadowMap = new CShadowMap();
+	pShadowMap->Init(2048, 2048);
+
+	// Cria o gerenciador de quad para renderizar o depth map na tela
+	pScreenQuad = NULL;
+	pScreenQuad = new CScreenQuad();
+
 	// Cria os shaders
 	pShader = NULL;
 	pShader = new CShader();
+	// Carrega os shaders comuns (sem luz, sem neblina, sem sombras)
 	pShader->LoadShader("Grid", "Scenes/Common/grid.vert", "Scenes/Common/grid.frag");
 	pShader->LoadShader("Axis", "Scenes/Common/axis.vert", "Scenes/Common/axis.frag");
 	pShader->LoadShader("Text2D", "Scenes/Common/Text2D.vert", "Scenes/Common/Text2D.frag");
 
+	// Carrega os shaders comuns feitos em aula (com luz, neblina e sombras)
 	pShader->LoadShader("Skybox", "Scenes/Common/Skybox.vert", "Scenes/Common/Skybox.frag");
 	pShader->LoadShader("Asset", "Scenes/Common/Assets.vert", "Scenes/Common/Assets.frag");
 	pShader->LoadShader("Light", "Scenes/Common/Light.vert", "Scenes/Common/Light.frag");
@@ -33,6 +44,11 @@ Scene8::Scene8()
 	pShader->LoadShader("ColorLightFog", "Scenes/Common/ColorLightFog.vert", "Scenes/Common/ColorLightFog.frag");
 
 	pShader->LoadShader("Primitives", "Scenes/Common/Primitives.vert", "Scenes/Common/Primitives.frag");
+
+	// Carrega os shaders feitos para o TDE (com luz, neblina e sombras)
+	pShader->LoadShader("ShadowDepth", "Scenes/Common/ShadowDepth.vert", "Scenes/Common/ShadowDepth.frag");
+	pShader->LoadShader("ColorLightFogShadow", "Scenes/Common/ColorLightFogShadow.vert", "Scenes/Common/ColorLightFogShadow.frag");
+	pShader->LoadShader("DebugDepth", "Scenes/Common/DebugDepth.vert", "Scenes/Common/DebugDepth.frag");
 
 	// Cria o gerenciador de grid e axis
 	pGridAxis = NULL;
@@ -63,7 +79,7 @@ Scene8::Scene8()
 	ambientStrength = 0.1f;
 
 	// Inicia com a GUI desativada
-	bool bActiveGUI;
+	bool bActiveGUI = false;
 
 	// Posição da fonte de luz (Point Light)
 	lightPos = glm::vec3(0.0f, 10.0f, 20.0f);
@@ -90,6 +106,15 @@ Scene8::Scene8()
 	FogStart = 0.0;
 	FogEnd = 100.0;
 	FogEnable = true;
+
+	/////////////////////////////
+	// Parâmetros do Shadow Map//
+	/////////////////////////////
+	m_lightFOV = 100.0f;
+	m_lightNear = 1.0f;
+	m_lightFar = 150.0f;
+
+	m_lightTarget = glm::vec3(0.0f, 0.0f, 0.0f); // Centro da cena
 
 }
 
@@ -154,6 +179,18 @@ Scene8::~Scene8()
 		pText = NULL;
 	}
 
+	if (pShadowMap)
+	{
+		delete pShadowMap;
+		pShadowMap = NULL;
+	}
+
+	if (pScreenQuad)
+	{
+		delete pScreenQuad;
+		pScreenQuad = NULL;
+	}
+
 	if (pCube)
 	{
 		delete pCube;
@@ -175,6 +212,36 @@ void Scene8::DrawScene(float deltaTime)
 	pTimer->Update();
 
 	glm::vec4 clearColor = FogEnable ? FogColor : glm::vec4(0.1f, 0.1f, 0.15f, 1.0f);
+
+	// 1. Cálculo da matriz da luz (recalculada todo frame)
+	glm::vec3 diff = m_lightTarget - lightPos; // Vetor da luz para o alvo
+	glm::vec3 dir = (glm::length(diff) > 0.001f) ? glm::normalize(diff) : glm::vec3(0.0f, -1.0f, 0.0f); // Normaliza o vetor da luz para o alvo (evita divisão por zero)
+	glm::vec3 up = (fabs(dir.y) > 0.99f) ? glm::vec3(0.0f, 0.0f, -1.0f) : glm::vec3(0.0f, 1.0f, 0.0f); // Define o vetor up da luz (evita singularidade quando a luz está apontando para cima ou para baixo)
+
+	glm::mat4 lightView = glm::lookAt(lightPos, m_lightTarget, up); // Calcula a matriz de visualização da luz
+	glm::mat4 lightProj = glm::perspective(glm::radians(m_lightFOV), 1.0f, m_lightNear, m_lightFar); // Calcula a matriz de projeção da luz (perspectiva)
+
+	m_lightSpace = lightProj * lightView; // Calcula a matriz de espaço da luz (light space matrix) que será usada para projetar as sombras
+
+	// =================================
+	// Mapa de Profundidade (Shadow Map)
+	// =================================
+	pShadowMap->Begin(); // Liga FBO, muda viewport para 2048x2048 e limpa GL_DEPTH_BUFFER_BIT
+
+	glDisable(GL_CULL_FACE); // Evita que superfícies abertas (terreno) sumam
+	glEnable(GL_POLYGON_OFFSET_FILL); // Evita shadow acne (artefatos de sombra)
+	glPolygonOffset(2.0f, 4.0f); // Reduz shadow acne
+
+	pShader->Use("ShadowDepth");
+	pShader->SetMat4("lightSpaceMatrix", m_lightSpace);
+
+	// Desenha apenas os objetos que projetam sombra (sem lâmpada e sem grama)
+	DrawCasters("ShadowDepth", true);
+
+	glDisable(GL_POLYGON_OFFSET_FILL);
+	glEnable(GL_CULL_FACE);
+
+	pShadowMap->End(); // Restaura FBO 0 e o viewport original da janela
 
 	// Clear the color and depth buffers
 	glClearColor(clearColor.r , clearColor.g , clearColor.b , clearColor.a);
@@ -219,7 +286,11 @@ void Scene8::DrawScene(float deltaTime)
 	pLamp.render();
 
 	// Objetos com interação com Neblina
-	pShader->Use("ColorLightFog");
+
+	// Escolha dinâmica do shader (com ou sem sombra)
+	std::string litShader = m_bShadows ? "ColorLightFogShadow" : "ColorLightFog";
+
+	pShader->Use(litShader);
 	pShader->SetMat4("projection", projection);
 	pShader->SetMat4("view", view);
 
@@ -236,6 +307,22 @@ void Scene8::DrawScene(float deltaTime)
 	pShader->SetVec3("ViewPos", pCamera->Position);
 	pShader->SetVec3("LightColor", LightColor);
 	pShader->SetFloat("Shininess", Shininess);
+
+	// Envia os dados da sombra apenas quando o shader com sombra estiver ativo
+	if (m_bShadows)
+	{
+		pShader->SetMat4("lightSpaceMatrix", m_lightSpace);
+		pShader->SetFloat("uBiasMin", m_biasMin);
+		pShader->SetFloat("uBiasMax", m_biasMax);
+
+		glActiveTexture(GL_TEXTURE5);
+		glBindTexture(GL_TEXTURE_2D, pShadowMap->GetTexture());
+		pShader->SetInt("uShadowMap", 5);
+		glActiveTexture(GL_TEXTURE0);
+	}
+	
+	// Desenha os objetos opacos que projetam sombra (terreno, casa, cubo e caixas)
+	DrawCasters(litShader, false);
 
 	/*
 	std::string shaderToUse = FogEnable ? "Fog" : "Light";
@@ -269,30 +356,6 @@ void Scene8::DrawScene(float deltaTime)
 		pShader->SetFloat("Shininess", Shininess);
 	}
 	*/
-	// Desenha o terreno
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-
-	pTerrain->Draw(pShader->GetProgram("ColorLightFog"));
-
-	// Desenha o cubo
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(20.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	pCube->Draw(pShader->GetProgram("ColorLightFog"));
-
-	// Desenha a casa
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(-16.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	pHouse->Draw(pShader->GetProgram("ColorLightFog"));
-
-	// Desenha as caixas
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	pBoxes->Draw(pShader->GetProgram("ColorLightFog"));
 
 	/////////////////////////////////////////////////////
 	//////////////// TRANSPARÊNCIA //////////////////////
@@ -307,13 +370,13 @@ void Scene8::DrawScene(float deltaTime)
 	model = glm::mat4(1.0f);
 	model = glm::translate(model, glm::vec3(5.0f, 0.0f, 5.0f));
 	pShader->SetMat4("model", model);
-	pPyramid->Draw(pShader->GetProgram("ColorLightFog"));
+	pPyramid->Draw(pShader->GetProgram(litShader));
 
 	// Desenha a grama
 	model = glm::mat4(1.0f);
 	model = glm::translate(model, glm::vec3(0.0f, 0.0f, -5.0f));
 	pShader->SetMat4("model", model);
-	pGrass1->Draw(pShader->GetProgram("ColorLightFog"));
+	pGrass1->Draw(pShader->GetProgram(litShader));
 
 	glDisable(GL_BLEND);
 
@@ -348,6 +411,37 @@ void Scene8::DrawScene(float deltaTime)
 
 	glEnable(GL_CULL_FACE);
 	*/
+	// ==========================================
+	// DEBUG: Mapa de Profundidade no canto superior direito
+	// ==========================================
+	if (m_bDebugDepth && pScreenQuad != nullptr)
+	{
+		// Guarda o viewport atual da janela
+		GLint vp[4];
+		glGetIntegerv(GL_VIEWPORT, vp);
+
+		// Define um quadrado de 256x256 no canto superior direito
+		int debugSize = 256;
+		glViewport(vp[2] - debugSize - 10, vp[3] - debugSize - 10, debugSize, debugSize);
+
+		glDisable(GL_DEPTH_TEST);
+
+		pShader->Use("DebugDepth");
+		pShader->SetFloat("nearP", m_lightNear);
+		pShader->SetFloat("farP", m_lightFar);
+
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, pShadowMap->GetTexture());
+		pShader->SetInt("uDepthMap", 0);
+
+		pScreenQuad->RenderScreenQuad();
+
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glEnable(GL_DEPTH_TEST);
+
+		// Restaura o viewport original da tela inteira
+		glViewport(vp[0], vp[1], vp[2], vp[3]);
+	}
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//                               DESENHA OS OBJETOS DA CENA (FIM)
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -365,6 +459,32 @@ void Scene8::DrawScene(float deltaTime)
 
 	pText->RenderText(std::format("FPS: {0:.0f}\tDeltatime: {1:.2f}ms\tTimer: {2:.2f}s", pTimer->GetFPS(), pTimer->GetDeltaTime(), pTimer->GetTime() / 1000), 5.0f, 10.0f, 0.3f);
 	glEnable(GL_DEPTH_TEST);
+}
+
+void Scene8::DrawCasters(const std::string& shaderName, bool isDepthPass)
+{
+	glm::mat4 model;
+
+	// 1. Terreno
+	model = glm::mat4(1.0f);
+	pShader->SetMat4("model", model);
+	isDepthPass ? pTerrain->DrawDepth() : pTerrain->Draw(pShader->GetProgram(shaderName));
+
+	// 2. Casa 
+	model = glm::translate(glm::mat4(1.0f), glm::vec3(-16.0f, 0.0f, 0.0f));
+	pShader->SetMat4("model", model);
+	isDepthPass ? pHouse->DrawDepth() : pHouse->Draw(pShader->GetProgram(shaderName));
+
+	
+	// 3. Cubo
+	model = glm::translate(glm::mat4(1.0f), glm::vec3(20.0f, 0.0f, 0.0f));
+	pShader->SetMat4("model", model);
+	isDepthPass ? pCube->DrawDepth() : pCube->Draw(pShader->GetProgram(shaderName));
+
+	// 4. Caixas
+	model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.0f));
+	pShader->SetMat4("model", model);
+	isDepthPass ? pBoxes->DrawDepth() : pBoxes->Draw(pShader->GetProgram(shaderName));
 }
 
 
@@ -410,6 +530,14 @@ void Scene8::ProcessSceneInput(GLFWwindow* window, float deltaTime)
 		if (input.IsKeyPressed(GLFW_KEY_PAGE_UP))
 			lightPos.y += fSpeed * deltaTime;
 
+		// Toggle shadows on/off
+		if (input.IsKeyJustPressed(GLFW_KEY_J))
+			m_bShadows = !m_bShadows;
+
+		// Toggle debug depth map on/off
+		if (input.IsKeyJustPressed(GLFW_KEY_K))
+			m_bDebugDepth = !m_bDebugDepth;
+
 		// Increase/decrease movement speed
 		if (input.IsKeyPressed(GLFW_KEY_LEFT_SHIFT))
 			pCamera->MovementSpeed = SPEED_MULTIPLIER;
@@ -447,6 +575,19 @@ void Scene8::ShowGUI()
 	ImGui::ColorEdit4("Light Color", (float*)&LightColor, flags);
 	ImGui::NewLine();
 	ImGui::ColorEdit4("Asset Color", (float*)&assetColor, flags);
+
+	if (ImGui::CollapsingHeader("Shadow Map"))
+	{
+		ImGui::Checkbox("Ativar Sombras", &m_bShadows);
+		ImGui::DragFloat3("Alvo da Luz", &m_lightTarget.x, 0.5f, -100.0f, 100.0f);
+		ImGui::SliderFloat("Light FOV", &m_lightFOV, 30.0f, 160.0f);
+		ImGui::SliderFloat("Light Near", &m_lightNear, 0.1f, 20.0f);
+		ImGui::SliderFloat("Light Far", &m_lightFar, 50.0f, 300.0f);
+		ImGui::SliderFloat("Bias Min", &m_biasMin, 0.00001f, 0.01f, "%.5f");
+		ImGui::SliderFloat("Bias Max", &m_biasMax, 0.0001f, 0.05f, "%.4f");
+
+		ImGui::Checkbox("Mostrar Mapa de Profundidade (Debug)", &m_bDebugDepth);
+	}
 	ImGui::End();
 
 	ImGui::Begin("Fog Options:");

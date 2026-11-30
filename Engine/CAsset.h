@@ -38,6 +38,7 @@ public:
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, std::vector<Texture> textures);
     void Draw(unsigned int shaderProgram);
     void DrawWithShadows(unsigned int shaderProgram);
+    void DrawDepth() const;
     
 
 private:
@@ -52,6 +53,8 @@ public:
     ~CAsset();
 
     void Draw(unsigned int shaderProgram, bool shadows = false);
+    void DrawDepth() const;
+
 
     unsigned int numVertices;
     unsigned int numIndices;

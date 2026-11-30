@@ -80,6 +80,13 @@ void Mesh::DrawWithShadows(unsigned int shaderProgram)
     glBindVertexArray(0);
 }
 
+void Mesh::DrawDepth() const
+{
+    glBindVertexArray(VAO);
+    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);
+    glBindVertexArray(0);
+}
+
 // CAsset Implementation
 CAsset::CAsset(const std::string& path, bool _flipTexture) 
     : flipTexture(_flipTexture)
@@ -112,6 +119,14 @@ void CAsset::Draw(unsigned int shaderProgram, bool shadows)
             mesh.DrawWithShadows(shaderProgram);
     }
     
+}
+
+void CAsset::DrawDepth() const
+{
+    for (const auto& mesh : meshes)
+    {
+        mesh.DrawDepth();
+    }
 }
 
 void CAsset::loadModel(const std::string& path) 

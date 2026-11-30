@@ -8,6 +8,8 @@
 #include "Engine/CText.h"
 #include "Engine/CAsset.h"
 #include "Engine/CPrimitives.h"
+#include "Engine/CShadowMap.h"
+#include "Engine/CScreenQuad.h"
 
 
 
@@ -23,6 +25,9 @@ public:
 		void ShowGUI();
 
 private:
+
+	// Desenha os objetos que lançam sombras
+	void DrawCasters(const std::string& shaderName, bool isDepthPass = false);
 
 	// Camera
 	CCamera* pCamera;
@@ -40,7 +45,10 @@ private:
 	CTimer* pTimer;			
 
 	// Texto
-	CText* pText;			
+	CText* pText;
+
+	// Shadow Map
+	CShadowMap* pShadowMap;
 
 	// Terreno
 	CAsset* pTerrain;
@@ -89,5 +97,27 @@ private:
 	float FogStart;
 	float FogEnd;
 	bool FogEnable;
+
+	/////////////////////////////
+	// Parâmetros do Shadow Map//
+	/////////////////////////////
+	// Matriz de espaço da luz (light space matrix) é usada para projetar as sombras no espaço da luz
+	CShadowMap m_shadowMap; // Gerenciador do Shadow Map
+	glm::mat4 m_lightSpace; // Matriz de espaço da luz (light space matrix)
+
+	// Parâmetros da luz
+	float m_lightFOV; // Campo de visão da luz
+	float m_lightNear; // Distância próxima da luz
+	float m_lightFar; // Distância distante da luz
+	glm::vec3 m_lightTarget; // Para onde a luz está apontando (centro da cena)
+
+	// Shadow parameters
+	bool m_bShadows = true; // Ativa/desativa sombras
+	float m_biasMin = 0.002f; // Evita shadow acne (artefatos de sombra)
+	float m_biasMax = 0.01f; // Evita shadow acne (artefatos de sombra)
+
+	// Debug depth map
+	bool m_bDebugDepth = false;
+	CScreenQuad* pScreenQuad = nullptr; // Quad para renderizar o depth map na tela
 };
 

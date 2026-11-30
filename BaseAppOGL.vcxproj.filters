@@ -389,6 +389,25 @@
     <None Include="Scenes\Common\ColorLightFog.vert">
       <Filter>Scenes\Common</Filter>
     </None>
+    <None Include="packages.config" />
+    <None Include="Scenes\Common\ShadowDepth.frag">
+      <Filter>Scenes\Common</Filter>
+    </None>
+    <None Include="Scenes\Common\ShadowDepth.vert">
+      <Filter>Scenes\Common</Filter>
+    </None>
+    <None Include="Scenes\Common\ColorLightFogShadow.frag">
+      <Filter>Scenes\Common</Filter>
+    </None>
+    <None Include="Scenes\Common\ColorLightFogShadow.vert">
+      <Filter>Scenes\Common</Filter>
+    </None>
+    <None Include="Scenes\Common\DebugDepth.frag">
+      <Filter>Scenes\Common</Filter>
+    </None>
+    <None Include="Scenes\Common\DebugDepth.vert">
+      <Filter>Scenes\Common</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Engine">
