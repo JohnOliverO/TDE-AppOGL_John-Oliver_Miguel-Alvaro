@@ -10,6 +10,7 @@
 #include "Engine/CPrimitives.h"
 #include "Engine/CShadowMap.h"
 #include "Engine/CScreenQuad.h"
+#include "Engine/CParticleSystem.h"
 
 
 
@@ -119,5 +120,14 @@ private:
 	// Debug depth map
 	bool m_bDebugDepth = false;
 	CScreenQuad* pScreenQuad = nullptr; // Quad para renderizar o depth map na tela
+
+	///////////////////////////
+	// Sistema de Partículas //
+	///////////////////////////
+	CParticleSystem* pFire = nullptr;
+	CParticleSystem* pSmoke = nullptr;
+	GLuint m_smokeTexArray = 0;
+	glm::vec3 firePos = glm::vec3(0.0f, 0.0f, 0.0f);
+	bool bParticles = true;
 };
 

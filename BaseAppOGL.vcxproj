@@ -11,6 +11,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="CParticleSystem.h" />
     <ClInclude Include="Engine\CCamera.h" />
     <ClInclude Include="Engine\CGridAxis.h" />
     <ClInclude Include="Engine\CAsset.h" />
@@ -48,6 +49,7 @@
     <ClInclude Include="Scenes\Scene8\Scene8.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="CParticleSystem.cpp" />
     <ClCompile Include="Engine\CGridAxis.cpp" />
     <ClCompile Include="Engine\CAsset.cpp" />
     <ClCompile Include="Engine\CPrimitives.cpp" />
@@ -98,6 +100,8 @@
     <None Include="Scenes\Common\grid.vert" />
     <None Include="Scenes\Common\Light.frag" />
     <None Include="Scenes\Common\Light.vert" />
+    <None Include="Scenes\Common\Particles.frag" />
+    <None Include="Scenes\Common\Particles.vert" />
     <None Include="Scenes\Common\ShadowDepth.frag" />
     <None Include="Scenes\Common\ShadowDepth.vert" />
     <None Include="Scenes\Common\Skybox.frag" />

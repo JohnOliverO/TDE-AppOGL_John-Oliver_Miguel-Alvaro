@@ -50,6 +50,25 @@ Scene8::Scene8()
 	pShader->LoadShader("ColorLightFogShadow", "Scenes/Common/ColorLightFogShadow.vert", "Scenes/Common/ColorLightFogShadow.frag");
 	pShader->LoadShader("DebugDepth", "Scenes/Common/DebugDepth.vert", "Scenes/Common/DebugDepth.frag");
 
+	pShader->LoadShader("Particles", "Scenes/Common/Particles.vert", "Scenes/Common/Particles.frag");
+
+	// Carrega os 12 PNGs da fumaça do Minecraft (ajuste o caminho conforme sua pasta)
+	std::vector<std::string> smokePaths = {
+		"Scenes/Textures/big_smoke_0.png",
+		"Scenes/Textures/big_smoke_1.png",
+		"Scenes/Textures/big_smoke_2.png",
+		"Scenes/Textures/big_smoke_3.png",
+		"Scenes/Textures/big_smoke_4.png",
+		"Scenes/Textures/big_smoke_5.png",
+		"Scenes/Textures/big_smoke_6.png",
+		"Scenes/Textures/big_smoke_7.png",
+		"Scenes/Textures/big_smoke_8.png",
+		"Scenes/Textures/big_smoke_9.png",
+		"Scenes/Textures/big_smoke_10.png",
+		"Scenes/Textures/big_smoke_11.png"
+	};
+	m_smokeTexArray = CParticleSystem::LoadTextureArray(smokePaths, true); // true = pixelado estilo Minecraft
+
 	// Cria o gerenciador de grid e axis
 	pGridAxis = NULL;
 	pGridAxis = new CGridAxis(50.0f);
