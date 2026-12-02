@@ -1,4 +1,4 @@
-#pragma warning(disable : 4267)
+﻿#pragma warning(disable : 4267)
 #define STB_IMAGE_IMPLEMENTATION 
 
 #include "CAsset.h"
@@ -155,6 +155,24 @@ void CAsset::loadModel(const std::string& path)
     }
     directory = path.substr(0, path.find_last_of('/'));
     processNode(scene->mRootNode, scene);
+    if (path.find("/Minecraft/") != std::string::npos)
+    {
+        unsigned int faces = 0;
+        bool first = true;
+        glm::vec3 lo(0.0f), hi(0.0f);
+        for (const auto& m : meshes)
+        {
+            faces += static_cast<unsigned int>(m.indices.size() / 3);
+            for (const auto& v : m.vertices)
+            {
+                if (first) { lo = hi = v.Position; first = false; }
+                else { lo = glm::min(lo, v.Position); hi = glm::max(hi, v.Position); }
+            }
+        }
+        std::cout << "[Minecraft] " << path << " | meshes=" << meshes.size()
+                  << " | faces=" << faces << " | min=" << lo.x << "," << lo.y << "," << lo.z
+                  << " | max=" << hi.x << "," << hi.y << "," << hi.z << std::endl;
+    }
 }
 
 void CAsset::processNode(aiNode* node, const aiScene* scene) 
@@ -182,7 +200,7 @@ Mesh CAsset::processMesh(aiMesh* mesh, const aiScene* scene)
     {
         Vertex vertex;
         vertex.Position = glm::vec3(mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z);
-        vertex.Normal = glm::vec3(mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z);
+        vertex.Normal = mesh->HasNormals() ? glm::vec3(mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z) : glm::vec3(0.0f, 1.0f, 0.0f);
 
         if (mesh->mTextureCoords[0]) 
         {
@@ -193,8 +211,8 @@ Mesh CAsset::processMesh(aiMesh* mesh, const aiScene* scene)
             vertex.TexCoords = glm::vec2(0.0f, 0.0f);
         }
 
-		vertex.Tangent = glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z);
-		vertex.Bitangent = glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z);
+		vertex.Tangent = mesh->HasTangentsAndBitangents() ? glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z) : glm::vec3(0.0f);
+		vertex.Bitangent = mesh->HasTangentsAndBitangents() ? glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z) : glm::vec3(0.0f);
 
         vertices.push_back(vertex);
     }
@@ -274,7 +292,12 @@ unsigned int CAsset::TextureFromFile(const char* path, const std::string& direct
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
+        // Keep small Minecraft textures pixelated; retain filtering for baked maps.
+        if (directory.find("/Minecraft") != std::string::npos && width <= 32 && height <= 32)
+        {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        }
         // Check if anisotropic filtering is supported and get the maximum anisotropy level
         GLfloat maxAnisotropy = 0.0f;
         if (glewIsSupported("GL_EXT_texture_filter_anisotropic"))

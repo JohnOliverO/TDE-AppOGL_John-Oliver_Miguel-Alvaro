@@ -5,8 +5,8 @@ Scene8::Scene8()
 {
 	// Cria a câmera
 	pCamera = NULL;
-	pCamera = new CCamera(glm::vec3(0.0f, 3.0f, 10.0f));
-	pCamera->MovementSpeed = 100.0f;
+	pCamera = new CCamera(glm::vec3(24.0f, 38.0f, 31.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -33.0f);
+	pCamera->MovementSpeed = SPEED;
 
 	// Cria o Timer
 	pTimer = NULL;
@@ -54,18 +54,18 @@ Scene8::Scene8()
 
 	// Carrega os 12 PNGs da fumaça do Minecraft (ajuste o caminho conforme sua pasta)
 	std::vector<std::string> smokePaths = {
-		"Scenes/Textures/big_smoke_0.png",
-		"Scenes/Textures/big_smoke_1.png",
-		"Scenes/Textures/big_smoke_2.png",
-		"Scenes/Textures/big_smoke_3.png",
-		"Scenes/Textures/big_smoke_4.png",
-		"Scenes/Textures/big_smoke_5.png",
-		"Scenes/Textures/big_smoke_6.png",
-		"Scenes/Textures/big_smoke_7.png",
-		"Scenes/Textures/big_smoke_8.png",
-		"Scenes/Textures/big_smoke_9.png",
-		"Scenes/Textures/big_smoke_10.png",
-		"Scenes/Textures/big_smoke_11.png"
+		"Scenes/Textures/Particle/big_smoke_0.png",
+		"Scenes/Textures/Particle/big_smoke_1.png",
+		"Scenes/Textures/Particle/big_smoke_2.png",
+		"Scenes/Textures/Particle/big_smoke_3.png",
+		"Scenes/Textures/Particle/big_smoke_4.png",
+		"Scenes/Textures/Particle/big_smoke_5.png",
+		"Scenes/Textures/Particle/big_smoke_6.png",
+		"Scenes/Textures/Particle/big_smoke_7.png",
+		"Scenes/Textures/Particle/big_smoke_8.png",
+		"Scenes/Textures/Particle/big_smoke_9.png",
+		"Scenes/Textures/Particle/big_smoke_10.png",
+		"Scenes/Textures/Particle/big_smoke_11.png"
 	};
 	m_smokeTexArray = CParticleSystem::LoadTextureArray(smokePaths, true); // true = pixelado estilo Minecraft
 
@@ -78,30 +78,30 @@ Scene8::Scene8()
 	//pTextures = new CTextures();
 	
 	pTerrain = NULL;
-	pTerrain = new CAsset("Scenes/Scene8/Terrain.obj");
+	pTerrain = new CAsset("Scenes/Scene8/Minecraft/terreno.3ds");
 
-	pBoxes = NULL;
-	pBoxes = new CAsset("Scenes/Scene8/Boxes.obj");
+	pWater = NULL;
+	pWater = new CAsset("Scenes/Scene8/Minecraft/agua.3ds");
 
 	pCube = NULL;
-	pCube = new CAsset("Scenes/Scene8/Cube.obj");
+	// Old demo cube not loaded in the Minecraft scene.
 
-	pPyramid = NULL; 
-	pPyramid = new CAsset("Scenes/Scene8/Pyramid.obj");
+	pFireMesh = NULL; 
+	pFireMesh = new CAsset("Scenes/Scene8/Minecraft/fogo.3ds");
 
-	pHouse = NULL;
-	pHouse = new CAsset("Scenes/Scene8/casa.obj");
+	pObjects = NULL;
+	pObjects = new CAsset("Scenes/Scene8/Minecraft/objetos.3ds");
 
-	pGrass1 = NULL;
-	pGrass1 = new CAsset("Scenes/Scene8/Grama1.obj");
+	pVegetation = NULL;
+	pVegetation = new CAsset("Scenes/Scene8/Minecraft/vegetacao.3ds");
 
 	ambientStrength = 0.1f;
 
 	// Inicia com a GUI desativada
-	bool bActiveGUI = false;
+	this->bActiveGUI = false;
 
 	// Posição da fonte de luz (Point Light)
-	lightPos = glm::vec3(0.0f, 10.0f, 20.0f);
+	lightPos = glm::vec3(-30.0f, 65.0f, 25.0f);
 
 	// Cria lâmpada (apenas para observação)
 	pLamp.generateSphere(0.3f);
@@ -133,7 +133,7 @@ Scene8::Scene8()
 	m_lightNear = 1.0f;
 	m_lightFar = 150.0f;
 
-	m_lightTarget = glm::vec3(0.0f, 0.0f, 0.0f); // Centro da cena
+	m_lightTarget = glm::vec3(24.0f, 2.0f, -24.0f); // Centro da cena
 
 }
 
@@ -142,14 +142,14 @@ Scene8::~Scene8()
 	//Destroi Lâmpada
 	pLamp.cleanup();
 
-	if (pGrass1) {
-		delete pGrass1;
-		pGrass1 = NULL;
+	if (pVegetation) {
+		delete pVegetation;
+		pVegetation = NULL;
 	}
 
-	if (pHouse) {
-		delete pHouse;
-		pHouse = NULL;
+	if (pObjects) {
+		delete pObjects;
+		pObjects = NULL;
 	}
 
 	if (pTerrain) {
@@ -157,9 +157,9 @@ Scene8::~Scene8()
 		pTerrain = NULL;
 	}
 
-	if (pBoxes) {
-		delete pBoxes;
-		pBoxes = NULL;
+	if (pWater) {
+		delete pWater;
+		pWater = NULL;
 	}
 
 	if (pCamera)
@@ -216,10 +216,10 @@ Scene8::~Scene8()
 		pCube = NULL;
 	}
 
-	if (pPyramid)
+	if (pFireMesh)
 	{
-		delete pPyramid;
-		pPyramid = NULL;
+		delete pFireMesh;
+		pFireMesh = NULL;
 	}
 
 
@@ -230,7 +230,7 @@ void Scene8::DrawScene(float deltaTime)
 	// Update timer (must be called at start of frame)
 	pTimer->Update();
 
-	glm::vec4 clearColor = FogEnable ? FogColor : glm::vec4(0.1f, 0.1f, 0.15f, 1.0f);
+	glm::vec4 clearColor = glm::vec4(0.58f, 0.72f, 0.85f, 1.0f);
 
 	// 1. Cálculo da matriz da luz (recalculada todo frame)
 	glm::vec3 diff = m_lightTarget - lightPos; // Vetor da luz para o alvo
@@ -302,7 +302,7 @@ void Scene8::DrawScene(float deltaTime)
 	model = glm::translate(model, lightPos);
 	pShader->SetMat4("model", model);
 
-	pLamp.render();
+	// Hide the demo light marker during the import preview.
 
 	// Objetos com interação com Neblina
 
@@ -341,95 +341,20 @@ void Scene8::DrawScene(float deltaTime)
 	}
 	
 	// Desenha os objetos opacos que projetam sombra (terreno, casa, cubo e caixas)
-	DrawCasters(litShader, false);
-
-	/*
-	std::string shaderToUse = FogEnable ? "Fog" : "Light";
-
-	if (FogEnable == true)
-	{
-		// Objetos com interação com Neblina
-		pShader->Use("Fog");
-		pShader->SetMat4("projection", projection);
-		pShader->SetMat4("view", view);
-
-		pShader->SetVec4("FogColor", FogColor);
-		pShader->SetFloat("FogDensity", FogDensity);
-		pShader->SetInt("FogMode", FogMode);
-		pShader->SetFloat("FogStart", FogStart);
-		pShader->SetFloat("FogEnd", FogEnd);
-		pShader->SetVec3("CameraPos", pCamera->Position);
-		pShader->SetBool("FogEnable", FogEnable);
-	}
-	else
-	{
-		// Objetos com interação com luz
-		pShader->Use("Light");
-		pShader->SetMat4("projection", projection);
-		pShader->SetMat4("view", view);
-
-		pShader->SetFloat("AmbientStrength", ambientStrength);
-		pShader->SetVec3("LightPos", lightPos);
-		pShader->SetVec3("ViewPos", pCamera->Position);
-		pShader->SetVec3("LightColor", LightColor);
-		pShader->SetFloat("Shininess", Shininess);
-	}
-	*/
-
-	/////////////////////////////////////////////////////
-	//////////////// TRANSPARÊNCIA //////////////////////
-	/////////////////////////////////////////////////////
-
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-	glDisable(GL_CULL_FACE);
-
-	// Desenha a piramide
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(5.0f, 0.0f, 5.0f));
-	pShader->SetMat4("model", model);
-	pPyramid->Draw(pShader->GetProgram(litShader));
-
-	// Desenha a grama
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(0.0f, 0.0f, -5.0f));
-	pShader->SetMat4("model", model);
-	pGrass1->Draw(pShader->GetProgram(litShader));
-
-	glDisable(GL_BLEND);
-
-	glEnable(GL_CULL_FACE);
-	/*
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-	glDisable(GL_CULL_FACE);
-
-	// Objetos sem interação com luz
-	pShader->Use("Blend");
-	pShader->SetMat4("projection", projection);
-	pShader->SetMat4("view", view);
-
-	// Passa a cor do asset + canal alpha
-	pShader->SetVec4("assetColor", assetColor);
-
-	// Desenha a piramide
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(-10.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	pPyramid->Draw(pShader->GetProgram("Blend"));
-
-	// Desenha a grama
-	model = glm::mat4(1.0f);
-	model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	pGrass1->Draw(pShader->GetProgram("Blend"));
-
-	glDisable(GL_BLEND);
-
-	glEnable(GL_CULL_FACE);
-	*/
+	// MINECRAFT_PREVIEW_33: verify models and baked colors without extra lighting.
+    pShader->Use("Asset");
+    pShader->SetMat4("projection", projection);
+    pShader->SetMat4("view", view);
+    pShader->SetMat4("model", glm::mat4(1.0f));
+    pShader->SetInt("Texture0", 0);
+    glActiveTexture(GL_TEXTURE0);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+    DrawCasters("Asset", false);
+    pVegetation->Draw(pShader->GetProgram("Asset"));
+    pWater->Draw(pShader->GetProgram("Asset"));
+    pFireMesh->Draw(pShader->GetProgram("Asset"));
+    glEnable(GL_CULL_FACE);
 	// ==========================================
 	// DEBUG: Mapa de Profundidade no canto superior direito
 	// ==========================================
@@ -482,29 +407,20 @@ void Scene8::DrawScene(float deltaTime)
 
 void Scene8::DrawCasters(const std::string& shaderName, bool isDepthPass)
 {
-	glm::mat4 model;
-
-	// 1. Terreno
-	model = glm::mat4(1.0f);
-	pShader->SetMat4("model", model);
-	isDepthPass ? pTerrain->DrawDepth() : pTerrain->Draw(pShader->GetProgram(shaderName));
-
-	// 2. Casa 
-	model = glm::translate(glm::mat4(1.0f), glm::vec3(-16.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	isDepthPass ? pHouse->DrawDepth() : pHouse->Draw(pShader->GetProgram(shaderName));
-
-	
-	// 3. Cubo
-	model = glm::translate(glm::mat4(1.0f), glm::vec3(20.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	isDepthPass ? pCube->DrawDepth() : pCube->Draw(pShader->GetProgram(shaderName));
-
-	// 4. Caixas
-	model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.0f));
-	pShader->SetMat4("model", model);
-	isDepthPass ? pBoxes->DrawDepth() : pBoxes->Draw(pShader->GetProgram(shaderName));
+    // The same world coordinates are shared by all five 3DS files.
+    pShader->SetMat4("model", glm::mat4(1.0f));
+    if (isDepthPass)
+    {
+        pTerrain->DrawDepth();
+        pObjects->DrawDepth();
+    }
+    else
+    {
+        pTerrain->Draw(pShader->GetProgram(shaderName));
+        pObjects->Draw(pShader->GetProgram(shaderName));
+    }
 }
+
 
 
 void Scene8::ProcessSceneInput(GLFWwindow* window, float deltaTime)

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Engine/CSceneBase.h"
 #include "Engine/CCamera.h"
 #include "Engine/CGridAxis.h"
@@ -55,16 +55,16 @@ private:
 	CAsset* pTerrain;
 
 	// Caixas
-	CAsset* pBoxes;
+	CAsset* pWater;
 
 	// Cubo
 	CAsset* pCube;
 
 	// Piramide
-	CAsset* pPyramid;
+	CAsset* pFireMesh;
 
 	// Casa
-	CAsset* pHouse;
+	CAsset* pObjects;
 
 	// Quantidade de reflexão ambiente dos objetos
 	float ambientStrength;
@@ -89,7 +89,7 @@ private:
 	glm::vec4 assetColor;
 
 	// Casa
-	CAsset* pGrass1;
+	CAsset* pVegetation;
 
 	// Fog parameters
 	glm::vec4 FogColor;

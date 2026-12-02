@@ -11,7 +11,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="CParticleSystem.h" />
+    <ClInclude Include="Engine\CParticleSystem.h" />
     <ClInclude Include="Engine\CCamera.h" />
     <ClInclude Include="Engine\CGridAxis.h" />
     <ClInclude Include="Engine\CAsset.h" />
@@ -49,7 +49,7 @@
     <ClInclude Include="Scenes\Scene8\Scene8.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="CParticleSystem.cpp" />
+    <ClCompile Include="Engine\CParticleSystem.cpp" />
     <ClCompile Include="Engine\CGridAxis.cpp" />
     <ClCompile Include="Engine\CAsset.cpp" />
     <ClCompile Include="Engine\CPrimitives.cpp" />
@@ -209,4 +209,12 @@
     </PropertyGroup>
     <Error Condition="!Exists('packages\glm.1.0.3\build\native\glm.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\glm.1.0.3\build\native\glm.targets'))" />
   </Target>
+  <!-- Configuracao local de compilacao -->
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
 </Project>
