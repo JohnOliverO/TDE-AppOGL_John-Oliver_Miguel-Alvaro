@@ -116,7 +116,7 @@ void main()
 {
     vec4 textureColor = CalculateTextureColor();
     vec3 lightColor = CalculateLight();
-    float fogFactor = CalculateFogFactor();
+    float fogFactor = FogEnabled ? CalculateFogFactor() : 0.0;
     
     // Combina a cor da textura com a cor da luz
     vec3 finalColor = textureColor.rgb * lightColor;

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -105,6 +105,9 @@
     <None Include="Scenes\Common\ShadowDepth.frag" />
     <None Include="Scenes\Common\ShadowDepth.vert" />
     <None Include="Scenes\Common\Skybox.frag" />
+    <None Include="Scenes\Scene8\MinecraftWater.vert" />
+    <None Include="Scenes\Scene8\MinecraftWater.frag" />
+    <None Include="Scenes\Scene8\MinecraftStoneShadow.frag" />
     <None Include="Scenes\Common\Skybox.vert" />
     <None Include="Scenes\Common\Text2D.frag" />
     <None Include="Scenes\Common\Text2D.vert" />

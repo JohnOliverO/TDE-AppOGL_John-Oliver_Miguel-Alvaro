@@ -7,6 +7,7 @@
 #include "Engine/CTimer.h"
 #include "Engine/CText.h"
 #include "Engine/CAsset.h"
+#include "Engine/CSkybox.h"
 #include "Engine/CPrimitives.h"
 #include "Engine/CShadowMap.h"
 #include "Engine/CScreenQuad.h"
@@ -53,6 +54,9 @@ private:
 
 	// Terreno
 	CAsset* pTerrain;
+    CAsset* pTerrainDynamic = nullptr;
+    bool m_bStoneNormal = true;
+    CSkybox* pSkybox = nullptr;
 
 	// Caixas
 	CAsset* pWater;
@@ -113,9 +117,9 @@ private:
 	glm::vec3 m_lightTarget; // Para onde a luz está apontando (centro da cena)
 
 	// Shadow parameters
-	bool m_bShadows = true; // Ativa/desativa sombras
-	float m_biasMin = 0.002f; // Evita shadow acne (artefatos de sombra)
-	float m_biasMax = 0.01f; // Evita shadow acne (artefatos de sombra)
+	bool m_bShadows = false; // Ativa/desativa sombras
+	float m_biasMin = 0.00005f; // Evita shadow acne (artefatos de sombra)
+	float m_biasMax = 0.0005f; // Evita shadow acne (artefatos de sombra)
 
 	// Debug depth map
 	bool m_bDebugDepth = false;

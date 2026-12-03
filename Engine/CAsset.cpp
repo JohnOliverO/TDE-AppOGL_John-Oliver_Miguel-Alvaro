@@ -1,4 +1,5 @@
-﻿#pragma warning(disable : 4267)
+﻿#include <string.h>
+#pragma warning(disable : 4267)
 #define STB_IMAGE_IMPLEMENTATION 
 
 #include "CAsset.h"
@@ -50,6 +51,18 @@ void Mesh::setupMesh()
 
 void Mesh::Draw(unsigned int shaderProgram) 
 {
+    // Select only the material that uses the exported lake stone texture.
+    GLint stoneLocation = glGetUniformLocation(shaderProgram, "uStoneMaterial");
+    if (stoneLocation >= 0)
+    {
+        bool stoneMaterial = false;
+        for (const auto& tex : textures)
+        {
+            if (tex.type == "uDiffuseMap" && (_stricmp(tex.path.c_str(), "tx4.png") == 0 || _stricmp(tex.path.c_str(), "bkstone.png") == 0))
+                stoneMaterial = true;
+        }
+        glUniform1i(stoneLocation, stoneMaterial ? 1 : 0);
+    }
     // Bind textures
     unsigned int diffuseNr = 1;
     unsigned int normalNr = 1;
@@ -319,4 +332,5 @@ unsigned int CAsset::TextureFromFile(const char* path, const std::string& direct
 
     return textureID;
 }
+
 

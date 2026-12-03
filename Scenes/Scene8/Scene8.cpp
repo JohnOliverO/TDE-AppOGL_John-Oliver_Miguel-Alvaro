@@ -37,6 +37,16 @@ Scene8::Scene8()
 
 	// Carrega os shaders comuns feitos em aula (com luz, neblina e sombras)
 	pShader->LoadShader("Skybox", "Scenes/Common/Skybox.vert", "Scenes/Common/Skybox.frag");
+    pShader->LoadShader("MinecraftWater", "Scenes/Scene8/MinecraftWater.vert", "Scenes/Scene8/MinecraftWater.frag");
+    pSkybox = new CSkybox({
+        "Scenes/Scene8/Minecraft/Skybox/right.png",
+        "Scenes/Scene8/Minecraft/Skybox/left.png",
+        "Scenes/Scene8/Minecraft/Skybox/top.png",
+        "Scenes/Scene8/Minecraft/Skybox/bottom.png",
+        "Scenes/Scene8/Minecraft/Skybox/front.png",
+        "Scenes/Scene8/Minecraft/Skybox/back.png"
+    });
+    glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 	pShader->LoadShader("Asset", "Scenes/Common/Assets.vert", "Scenes/Common/Assets.frag");
 	pShader->LoadShader("Light", "Scenes/Common/Light.vert", "Scenes/Common/Light.frag");
 	pShader->LoadShader("Blend", "Scenes/Common/Blend.vert", "Scenes/Common/Blend.frag");
@@ -48,6 +58,7 @@ Scene8::Scene8()
 	// Carrega os shaders feitos para o TDE (com luz, neblina e sombras)
 	pShader->LoadShader("ShadowDepth", "Scenes/Common/ShadowDepth.vert", "Scenes/Common/ShadowDepth.frag");
 	pShader->LoadShader("ColorLightFogShadow", "Scenes/Common/ColorLightFogShadow.vert", "Scenes/Common/ColorLightFogShadow.frag");
+    pShader->LoadShader("MinecraftStoneShadow", "Scenes/Common/ColorLightFogShadow.vert", "Scenes/Scene8/MinecraftStoneShadow.frag");
 	pShader->LoadShader("DebugDepth", "Scenes/Common/DebugDepth.vert", "Scenes/Common/DebugDepth.frag");
 
 	pShader->LoadShader("Particles", "Scenes/Common/Particles.vert", "Scenes/Common/Particles.frag");
@@ -79,9 +90,14 @@ Scene8::Scene8()
 	
 	pTerrain = NULL;
 	pTerrain = new CAsset("Scenes/Scene8/Minecraft/terreno.3ds");
+    pTerrainDynamic = new CAsset("Scenes/Scene8/Minecraft/Dinamico/terreno.3ds");
 
 	pWater = NULL;
 	pWater = new CAsset("Scenes/Scene8/Minecraft/agua.3ds");
+    // MINECRAFT_MULTI_41: second water texture, original pixel art.
+    pTextures = new CTextures();
+    pTextures->LoadTextureNearest(0, "Scenes/Scene8/Minecraft/water2.png", false);
+    pTextures->LoadTextureNearest(1, "Scenes/Scene8/Minecraft/Dinamico/stone_n.png", false);
 
 	pCube = NULL;
 	// Old demo cube not loaded in the Minecraft scene.
@@ -95,7 +111,7 @@ Scene8::Scene8()
 	pVegetation = NULL;
 	pVegetation = new CAsset("Scenes/Scene8/Minecraft/vegetacao.3ds");
 
-	ambientStrength = 0.1f;
+	ambientStrength = 0.55f;
 
 	// Inicia com a GUI desativada
 	this->bActiveGUI = false;
@@ -124,13 +140,13 @@ Scene8::Scene8()
 	FogMode = 0;
 	FogStart = 0.0;
 	FogEnd = 100.0;
-	FogEnable = true;
+	FogEnable = false;
 
 	/////////////////////////////
 	// Parâmetros do Shadow Map//
 	/////////////////////////////
 	m_lightFOV = 100.0f;
-	m_lightNear = 1.0f;
+	m_lightNear = 10.0f;
 	m_lightFar = 150.0f;
 
 	m_lightTarget = glm::vec3(24.0f, 2.0f, -24.0f); // Centro da cena
@@ -140,7 +156,10 @@ Scene8::Scene8()
 Scene8::~Scene8()
 {
 	//Destroi Lâmpada
-	pLamp.cleanup();
+	delete pTerrainDynamic;
+    pTerrainDynamic = nullptr;
+    pLamp.cleanup();
+    delete pSkybox;
 
 	if (pVegetation) {
 		delete pVegetation;
@@ -307,7 +326,7 @@ void Scene8::DrawScene(float deltaTime)
 	// Objetos com interação com Neblina
 
 	// Escolha dinâmica do shader (com ou sem sombra)
-	std::string litShader = m_bShadows ? "ColorLightFogShadow" : "ColorLightFog";
+	std::string litShader = m_bShadows ? "MinecraftStoneShadow" : "ColorLightFog";
 
 	pShader->Use(litShader);
 	pShader->SetMat4("projection", projection);
@@ -319,9 +338,9 @@ void Scene8::DrawScene(float deltaTime)
 	pShader->SetFloat("FogStart", FogStart);
 	pShader->SetFloat("FogEnd", FogEnd);
 	pShader->SetVec3("CameraPos", pCamera->Position);
-	pShader->SetBool("FogEnable", FogEnable);
+	pShader->SetBool("FogEnabled", FogEnable);
 
-	pShader->SetFloat("AmbientStrength", ambientStrength);
+	pShader->SetFloat("ambientStrength", ambientStrength);
 	pShader->SetVec3("LightPos", lightPos);
 	pShader->SetVec3("ViewPos", pCamera->Position);
 	pShader->SetVec3("LightColor", LightColor);
@@ -341,7 +360,7 @@ void Scene8::DrawScene(float deltaTime)
 	}
 	
 	// Desenha os objetos opacos que projetam sombra (terreno, casa, cubo e caixas)
-	// MINECRAFT_PREVIEW_33: verify models and baked colors without extra lighting.
+	// MINECRAFT_LIGHT_37: preserve baked terrain; light the remaining opaque models.
     pShader->Use("Asset");
     pShader->SetMat4("projection", projection);
     pShader->SetMat4("view", view);
@@ -350,10 +369,96 @@ void Scene8::DrawScene(float deltaTime)
     glActiveTexture(GL_TEXTURE0);
     glDisable(GL_BLEND);
     glDisable(GL_CULL_FACE);
-    DrawCasters("Asset", false);
-    pVegetation->Draw(pShader->GetProgram("Asset"));
-    pWater->Draw(pShader->GetProgram("Asset"));
+    if (m_bShadows)
+    {
+        pShader->Use(litShader);
+        pShader->SetMat4("model", glm::mat4(1.0f));
+        pShader->SetInt("Texture0", 0);
+        // MINECRAFT_NORMAL_42: only the dynamic terrain receives the stone normal map.
+        pShader->SetBool("uBakedMode", false);
+        pShader->SetBool("uNormalEnabled", m_bStoneNormal);
+        pShader->SetInt("uStoneNormalMap", 7);
+        glActiveTexture(GL_TEXTURE7);
+        pTextures->ApplyTexture(1);
+        glActiveTexture(GL_TEXTURE0);
+        pTerrainDynamic->Draw(pShader->GetProgram(litShader));
+        pShader->SetBool("uNormalEnabled", false);
+        glActiveTexture(GL_TEXTURE7);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glActiveTexture(GL_TEXTURE0);
+    }
+    else
+    {
+        // MINECRAFT_NORMAL_43: preserve baked lighting and add stone relief independently of J.
+        pShader->Use("MinecraftStoneShadow");
+        pShader->SetMat4("projection", projection);
+        pShader->SetMat4("view", view);
+        pShader->SetMat4("model", glm::mat4(1.0f));
+        pShader->SetVec3("LightPos", lightPos);
+        pShader->SetInt("Texture0", 0);
+        pShader->SetBool("uBakedMode", true);
+        pShader->SetBool("uNormalEnabled", m_bStoneNormal);
+        pShader->SetInt("uStoneNormalMap", 7);
+        // Keep different sampler uniforms assigned to separate texture units.
+        pShader->SetInt("uShadowMap", 5);
+        glActiveTexture(GL_TEXTURE7);
+        pTextures->ApplyTexture(1);
+        glActiveTexture(GL_TEXTURE0);
+        pTerrain->Draw(pShader->GetProgram("MinecraftStoneShadow"));
+        pShader->SetBool("uNormalEnabled", false);
+        pShader->SetBool("uBakedMode", false);
+        glActiveTexture(GL_TEXTURE7);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glActiveTexture(GL_TEXTURE0);
+    }
+
+    // Point light and optional shadow mapping (J), both from the original project.
+    pShader->Use(litShader);
+    pShader->SetMat4("model", glm::mat4(1.0f));
+    pShader->SetInt("Texture0", 0);
+    pObjects->Draw(pShader->GetProgram(litShader));
+    pVegetation->Draw(pShader->GetProgram(litShader));
+
+    // The flame is emissive in appearance and does not need additional lighting.
+    pShader->Use("Asset");
     pFireMesh->Draw(pShader->GetProgram("Asset"));
+
+    // Skybox: apenas rotacao da camera e profundidade maxima.
+    pShader->Use("Skybox");
+    pShader->SetMat4("projection", projection);
+    pShader->SetMat4("view", glm::mat4(glm::mat3(view)));
+    pShader->SetInt("SkyboxTextures", 0);
+    pSkybox->DrawSkybox();
+
+    // Draw transparent water after opaque objects and the skybox.
+    pShader->Use("MinecraftWater");
+    pShader->SetMat4("projection", projection);
+    pShader->SetMat4("view", view);
+    pShader->SetMat4("model", glm::mat4(1.0f));
+    pShader->SetVec3("cameraPos", pCamera->Position);
+    pShader->SetInt("uDiffuseMap", 0);
+    pShader->SetInt("uEnvironment", 6);
+    glActiveTexture(GL_TEXTURE6);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, pSkybox->GetSkyboxTexture());
+    glActiveTexture(GL_TEXTURE0);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_CULL_FACE);
+    glDepthMask(GL_FALSE);
+    pShader->SetInt("uDetailMap", 4);
+    glActiveTexture(GL_TEXTURE4);
+    pTextures->ApplyTexture(0);
+    glActiveTexture(GL_TEXTURE0);
+    pWater->Draw(pShader->GetProgram("MinecraftWater"));
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glEnable(GL_CULL_FACE);
+    glActiveTexture(GL_TEXTURE6);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+    glActiveTexture(GL_TEXTURE0);
     glEnable(GL_CULL_FACE);
 	// ==========================================
 	// DEBUG: Mapa de Profundidade no canto superior direito
@@ -469,6 +574,13 @@ void Scene8::ProcessSceneInput(GLFWwindow* window, float deltaTime)
 		if (input.IsKeyJustPressed(GLFW_KEY_J))
 			m_bShadows = !m_bShadows;
 
+        // N: compare normal mapping without changing the geometry or shadow map.
+        if (input.IsKeyJustPressed(GLFW_KEY_N))
+        {
+            m_bStoneNormal = !m_bStoneNormal;
+            std::cout << "Normal Mapping (stone): " << (m_bStoneNormal ? "ON" : "OFF") << std::endl;
+        }
+
 		// Toggle debug depth map on/off
 		if (input.IsKeyJustPressed(GLFW_KEY_K))
 			m_bDebugDepth = !m_bDebugDepth;
@@ -507,7 +619,7 @@ void Scene8::ShowGUI()
 
 	ImGui::SliderFloat("Ambient Strenght", &ambientStrength, 0.0f, 1.0f, "%.2f");
 	ImGui::SliderFloat("Shininess", &Shininess, 0.1f, 254.0f, "%.2f");
-	ImGui::ColorEdit4("Light Color", (float*)&LightColor, flags);
+	ImGui::ColorEdit3("Light Color", &LightColor.x, flags);
 	ImGui::NewLine();
 	ImGui::ColorEdit4("Asset Color", (float*)&assetColor, flags);
 
