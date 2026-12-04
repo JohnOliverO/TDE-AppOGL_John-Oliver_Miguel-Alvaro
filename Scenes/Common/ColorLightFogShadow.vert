@@ -7,6 +7,9 @@ layout (location = 4) in vec3 bitangent;
 
 out vec2 TexCoord;
 out vec3 Normal;
+// NM48 vertex TBN: Assimp tangent frame in world space.
+out vec3 Tangent;
+out vec3 Bitangent;
 out vec3 FragPos;
 out vec3 Vertex;
 out vec4 FragPosLightSpace;
@@ -24,7 +27,10 @@ void main()
 
     TexCoord = vec2(texCoord.x, texCoord.y);
 
-    Normal = mat3(transpose(inverse(model))) * normal;
+    mat3 normalMatrix = mat3(transpose(inverse(model)));
+    Normal = normalize(normalMatrix * normal);
+    Tangent = normalize(mat3(model) * tangent);
+    Bitangent = normalize(mat3(model) * bitangent);
 
     Vertex = position;
 

@@ -80,6 +80,23 @@ Scene8::Scene8()
 	};
 	m_smokeTexArray = CParticleSystem::LoadTextureArray(smokePaths, true); // true = pixelado estilo Minecraft
 
+    // MINECRAFT_SMOKE_45: reuse the particle system and smoke animation from John.
+    firePos = glm::vec3(26.5f, 3.05f, -20.5f);
+    pSmoke = new CParticleSystem(128);
+    pSmoke->config.origin = firePos;
+    pSmoke->config.emitRadius = 0.16f;
+    pSmoke->config.rate = 5.0f;
+    pSmoke->config.lifeMin = 3.0f;
+    pSmoke->config.lifeMax = 4.5f;
+    pSmoke->config.velMin = glm::vec3(-0.14f, 0.8f, -0.14f);
+    pSmoke->config.velMax = glm::vec3(0.14f, 1.2f, 0.14f);
+    pSmoke->config.gravity = glm::vec3(0.0f, 0.12f, 0.0f);
+    pSmoke->config.sizeStart = 0.55f;
+    pSmoke->config.sizeEnd = 1.6f;
+    pSmoke->config.colorStart = glm::vec4(0.78f, 0.78f, 0.78f, 0.90f);
+    pSmoke->config.colorEnd = glm::vec4(0.65f, 0.65f, 0.65f, 0.0f);
+    pSmoke->config.additive = false;
+
 	// Cria o gerenciador de grid e axis
 	pGridAxis = NULL;
 	pGridAxis = new CGridAxis(50.0f);
@@ -97,7 +114,7 @@ Scene8::Scene8()
     // MINECRAFT_MULTI_41: second water texture, original pixel art.
     pTextures = new CTextures();
     pTextures->LoadTextureNearest(0, "Scenes/Scene8/Minecraft/water2.png", false);
-    pTextures->LoadTextureNearest(1, "Scenes/Scene8/Minecraft/Dinamico/stone_n.png", false);
+    pTextures->LoadTextureLinear(1, "Scenes/Scene8/Minecraft/furn_n.png", false);
 
 	pCube = NULL;
 	// Old demo cube not loaded in the Minecraft scene.
@@ -117,7 +134,7 @@ Scene8::Scene8()
 	this->bActiveGUI = false;
 
 	// Posição da fonte de luz (Point Light)
-	lightPos = glm::vec3(-30.0f, 65.0f, 25.0f);
+	lightPos = glm::vec3(32.0f, 8.0f, -18.0f);
 
 	// Cria lâmpada (apenas para observação)
 	pLamp.generateSphere(0.3f);
@@ -155,6 +172,13 @@ Scene8::Scene8()
 
 Scene8::~Scene8()
 {
+    delete pSmoke;
+    pSmoke = nullptr;
+    if (m_smokeTexArray != 0)
+    {
+        glDeleteTextures(1, &m_smokeTexArray);
+        m_smokeTexArray = 0;
+    }
 	//Destroi Lâmpada
 	delete pTerrainDynamic;
     pTerrainDynamic = nullptr;
@@ -326,7 +350,7 @@ void Scene8::DrawScene(float deltaTime)
 	// Objetos com interação com Neblina
 
 	// Escolha dinâmica do shader (com ou sem sombra)
-	std::string litShader = m_bShadows ? "MinecraftStoneShadow" : "ColorLightFog";
+	std::string litShader = "MinecraftStoneShadow";
 
 	pShader->Use(litShader);
 	pShader->SetMat4("projection", projection);
@@ -345,6 +369,12 @@ void Scene8::DrawScene(float deltaTime)
 	pShader->SetVec3("ViewPos", pCamera->Position);
 	pShader->SetVec3("LightColor", LightColor);
 	pShader->SetFloat("Shininess", Shininess);
+    // MINECRAFT_FURNACE_47: normal mapping and shadow mapping are independent.
+    pShader->SetBool("uShadowsEnabled", m_bShadows);
+    pShader->SetBool("uBakedMode", false);
+    pShader->SetBool("uNormalEnabled", false);
+    pShader->SetInt("uShadowMap", 5);
+    pShader->SetInt("uFurnaceNormalMap", 7);
 
 	// Envia os dados da sombra apenas quando o shader com sombra estiver ativo
 	if (m_bShadows)
@@ -374,54 +404,74 @@ void Scene8::DrawScene(float deltaTime)
         pShader->Use(litShader);
         pShader->SetMat4("model", glm::mat4(1.0f));
         pShader->SetInt("Texture0", 0);
-        // MINECRAFT_NORMAL_42: only the dynamic terrain receives the stone normal map.
+        // MINECRAFT_NORMAL_42: dynamic terrain without normal mapping.
         pShader->SetBool("uBakedMode", false);
-        pShader->SetBool("uNormalEnabled", m_bStoneNormal);
-        pShader->SetInt("uStoneNormalMap", 7);
-        glActiveTexture(GL_TEXTURE7);
-        pTextures->ApplyTexture(1);
-        glActiveTexture(GL_TEXTURE0);
+        pShader->SetBool("uNormalEnabled", false);
+        pShader->SetInt("uFurnaceNormalMap", 7);
+
         pTerrainDynamic->Draw(pShader->GetProgram(litShader));
         pShader->SetBool("uNormalEnabled", false);
-        glActiveTexture(GL_TEXTURE7);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glActiveTexture(GL_TEXTURE0);
+
     }
     else
     {
-        // MINECRAFT_NORMAL_43: preserve baked lighting and add stone relief independently of J.
+        // MINECRAFT_NORMAL_43: preserve baked lighting without normal mapping.
         pShader->Use("MinecraftStoneShadow");
         pShader->SetMat4("projection", projection);
         pShader->SetMat4("view", view);
         pShader->SetMat4("model", glm::mat4(1.0f));
         pShader->SetVec3("LightPos", lightPos);
         pShader->SetInt("Texture0", 0);
+        pShader->SetVec4("FogColor", FogColor);
+        pShader->SetFloat("FogDensity", FogDensity);
+        pShader->SetInt("FogMode", FogMode);
+        pShader->SetFloat("FogStart", FogStart);
+        pShader->SetFloat("FogEnd", FogEnd);
+        pShader->SetVec3("CameraPos", pCamera->Position);
+        pShader->SetBool("FogEnabled", FogEnable);
         pShader->SetBool("uBakedMode", true);
-        pShader->SetBool("uNormalEnabled", m_bStoneNormal);
-        pShader->SetInt("uStoneNormalMap", 7);
+        pShader->SetBool("uNormalEnabled", false);
+        pShader->SetInt("uFurnaceNormalMap", 7);
         // Keep different sampler uniforms assigned to separate texture units.
         pShader->SetInt("uShadowMap", 5);
-        glActiveTexture(GL_TEXTURE7);
-        pTextures->ApplyTexture(1);
-        glActiveTexture(GL_TEXTURE0);
+
         pTerrain->Draw(pShader->GetProgram("MinecraftStoneShadow"));
         pShader->SetBool("uNormalEnabled", false);
         pShader->SetBool("uBakedMode", false);
-        glActiveTexture(GL_TEXTURE7);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glActiveTexture(GL_TEXTURE0);
+
     }
 
     // Point light and optional shadow mapping (J), both from the original project.
     pShader->Use(litShader);
     pShader->SetMat4("model", glm::mat4(1.0f));
     pShader->SetInt("Texture0", 0);
+    // Only the furnace front material receives the normal map.
+    pShader->SetBool("uNormalEnabled", m_bFurnaceNormal);
+    pShader->SetInt("uFurnaceNormalMap", 7);
+    glActiveTexture(GL_TEXTURE7);
+    pTextures->ApplyTexture(1);
+    glActiveTexture(GL_TEXTURE0);
     pObjects->Draw(pShader->GetProgram(litShader));
+    pShader->SetBool("uNormalEnabled", false);
+    glActiveTexture(GL_TEXTURE7);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
     pVegetation->Draw(pShader->GetProgram(litShader));
 
     // The flame is emissive in appearance and does not need additional lighting.
     pShader->Use("Asset");
-    pFireMesh->Draw(pShader->GetProgram("Asset"));
+    // MINECRAFT_FOG_44: fog on the emissive flame without dynamic lighting.
+    pShader->Use("MinecraftStoneShadow");
+    pShader->SetMat4("projection", projection);
+    pShader->SetMat4("view", view);
+    pShader->SetMat4("model", glm::mat4(1.0f));
+    pShader->SetInt("Texture0", 0);
+    pShader->SetInt("uShadowMap", 5);
+    pShader->SetInt("uFurnaceNormalMap", 7);
+    pShader->SetBool("uNormalEnabled", false);
+    pShader->SetBool("uBakedMode", true);
+    pFireMesh->Draw(pShader->GetProgram("MinecraftStoneShadow"));
+    pShader->SetBool("uBakedMode", false);
 
     // Skybox: apenas rotacao da camera e profundidade maxima.
     pShader->Use("Skybox");
@@ -436,6 +486,13 @@ void Scene8::DrawScene(float deltaTime)
     pShader->SetMat4("view", view);
     pShader->SetMat4("model", glm::mat4(1.0f));
     pShader->SetVec3("cameraPos", pCamera->Position);
+    pShader->SetVec4("FogColor", FogColor);
+        pShader->SetFloat("FogDensity", FogDensity);
+        pShader->SetInt("FogMode", FogMode);
+        pShader->SetFloat("FogStart", FogStart);
+        pShader->SetFloat("FogEnd", FogEnd);
+        pShader->SetVec3("CameraPos", pCamera->Position);
+        pShader->SetBool("FogEnabled", FogEnable);
     pShader->SetInt("uDiffuseMap", 0);
     pShader->SetInt("uEnvironment", 6);
     glActiveTexture(GL_TEXTURE6);
@@ -461,6 +518,31 @@ void Scene8::DrawScene(float deltaTime)
     glActiveTexture(GL_TEXTURE0);
     glEnable(GL_CULL_FACE);
 	// ==========================================
+    // Smoke: transparent billboards rendered after the opaque scene and water.
+    if (pSmoke)
+    {
+        pSmoke->config.rate = bParticles ? 5.0f : 0.0f;
+        pSmoke->Update(deltaTime, pCamera->Position);
+        if (bParticles)
+        {
+            pShader->Use("Particles");
+            pShader->SetMat4("projection", projection);
+            pShader->SetMat4("view", view);
+            pShader->SetInt("TextureArray", 0);
+            pShader->SetInt("uFrameCount", 12);
+            pShader->SetBool("FogEnabled", FogEnable);
+            pShader->SetVec4("FogColor", FogColor);
+            pShader->SetFloat("FogDensity", FogDensity);
+            pShader->SetInt("FogMode", FogMode);
+            pShader->SetFloat("FogStart", FogStart);
+            pShader->SetFloat("FogEnd", FogEnd);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D_ARRAY, m_smokeTexArray);
+            pSmoke->Draw();
+            glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
+        }
+    }
+
 	// DEBUG: Mapa de Profundidade no canto superior direito
 	// ==========================================
 	if (m_bDebugDepth && pScreenQuad != nullptr)
@@ -575,10 +657,16 @@ void Scene8::ProcessSceneInput(GLFWwindow* window, float deltaTime)
 			m_bShadows = !m_bShadows;
 
         // N: compare normal mapping without changing the geometry or shadow map.
+        if (input.IsKeyJustPressed(GLFW_KEY_P))
+        {
+            bParticles = !bParticles;
+            std::cout << "Smoke particles: " << (bParticles ? "ON" : "OFF") << std::endl;
+        }
+
         if (input.IsKeyJustPressed(GLFW_KEY_N))
         {
-            m_bStoneNormal = !m_bStoneNormal;
-            std::cout << "Normal Mapping (stone): " << (m_bStoneNormal ? "ON" : "OFF") << std::endl;
+            m_bFurnaceNormal = !m_bFurnaceNormal;
+            std::cout << "Normal Mapping (furnace): " << (m_bFurnaceNormal ? "ON" : "OFF") << std::endl;
         }
 
 		// Toggle debug depth map on/off

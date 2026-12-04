@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Engine/CSceneBase.h"
 #include "Engine/CCamera.h"
 #include "Engine/CGridAxis.h"
@@ -55,7 +55,8 @@ private:
 	// Terreno
 	CAsset* pTerrain;
     CAsset* pTerrainDynamic = nullptr;
-    bool m_bStoneNormal = true;
+    // NM48 toggle starts disabled so the first N enables the comparison.
+    bool m_bFurnaceNormal = false;
     CSkybox* pSkybox = nullptr;
 
 	// Caixas

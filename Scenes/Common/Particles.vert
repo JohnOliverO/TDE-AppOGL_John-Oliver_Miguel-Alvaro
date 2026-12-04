@@ -11,6 +11,7 @@ uniform mat4 projection;
 out vec2 vUV;
 out vec4 vColor;
 out float vLifeRatio;
+out float vFogDistance;
 
 void main()
 {
@@ -23,4 +24,5 @@ void main()
     vUV = corner + 0.5;
     vColor = color;
     vLifeRatio = lifeRatio;
+    vFogDistance = length((view * vec4(worldPos, 1.0)).xyz);
 }

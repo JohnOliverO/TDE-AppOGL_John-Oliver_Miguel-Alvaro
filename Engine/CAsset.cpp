@@ -1,4 +1,4 @@
-﻿#include <string.h>
+#include <string.h>
 #pragma warning(disable : 4267)
 #define STB_IMAGE_IMPLEMENTATION 
 
@@ -49,39 +49,37 @@ void Mesh::setupMesh()
     glBindVertexArray(0);
 }
 
-void Mesh::Draw(unsigned int shaderProgram) 
+void Mesh::Draw(unsigned int shaderProgram)
 {
-    // Select only the material that uses the exported lake stone texture.
-    GLint stoneLocation = glGetUniformLocation(shaderProgram, "uStoneMaterial");
-    if (stoneLocation >= 0)
+    // NM48 Mesh::Draw: direct glUniform calls always address this program.
+    glUseProgram(shaderProgram);
+
+    GLint furnaceLocation = glGetUniformLocation(shaderProgram, "uFurnaceMaterial");
+    if (furnaceLocation >= 0)
     {
-        bool stoneMaterial = false;
+        bool furnaceMaterial = false;
         for (const auto& tex : textures)
         {
-            if (tex.type == "uDiffuseMap" && (_stricmp(tex.path.c_str(), "tx4.png") == 0 || _stricmp(tex.path.c_str(), "bkstone.png") == 0))
-                stoneMaterial = true;
+            if (tex.type != "uDiffuseMap") continue;
+            const std::string::size_type split = tex.path.find_last_of("/\\");
+            const char* fileName = (split == std::string::npos) ? tex.path.c_str() : tex.path.c_str() + split + 1;
+            if (_stricmp(fileName, "tx12.png") == 0) { furnaceMaterial = true; break; }
         }
-        glUniform1i(stoneLocation, stoneMaterial ? 1 : 0);
+        glUniform1i(furnaceLocation, furnaceMaterial ? 1 : 0);
     }
-    // Bind textures
-    unsigned int diffuseNr = 1;
-    unsigned int normalNr = 1;
-    for (unsigned int i = 0; i < textures.size(); i++) 
+
+    for (unsigned int i = 0; i < textures.size(); i++)
     {
         glActiveTexture(GL_TEXTURE0 + i);
-        std::string name = textures[i].type;
-        //std::string number = (name == "uDiffuseMap") ? std::to_string(diffuseNr++) : std::to_string(normalNr++);
-        //glUniform1i(glGetUniformLocation(shaderProgram, (name + number).c_str()), i);
-        glUniform1i(glGetUniformLocation(shaderProgram, (name).c_str()), i);
+        const std::string& name = textures[i].type;
+        glUniform1i(glGetUniformLocation(shaderProgram, name.c_str()), i);
         glBindTexture(GL_TEXTURE_2D, textures[i].id);
     }
 
     glBindVertexArray(VAO);
-    glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
-    
 }
-
 void Mesh::DrawWithShadows(unsigned int shaderProgram)
 {
     glActiveTexture(GL_TEXTURE1);

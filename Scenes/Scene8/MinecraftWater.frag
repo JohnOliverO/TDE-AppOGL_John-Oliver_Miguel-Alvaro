@@ -7,6 +7,22 @@ uniform sampler2D uDiffuseMap;
 uniform sampler2D uDetailMap;
 uniform samplerCube uEnvironment;
 uniform vec3 cameraPos;
+uniform bool FogEnabled = false;
+uniform vec4 FogColor;
+uniform float FogDensity;
+uniform int FogMode;
+uniform float FogStart;
+uniform float FogEnd;
+
+float CalculateFogFactor(float C)
+{
+    if (!FogEnabled) return 0.0;
+    if (C >= FogEnd) return 1.0;
+    if (C <= FogStart) return 0.0;
+    if (FogMode == 1) return clamp(1.0 - exp(-FogDensity * C), 0.0, 1.0);
+    if (FogMode == 2) return clamp(1.0 - exp(-FogDensity * FogDensity * C * C), 0.0, 1.0);
+    return clamp((C - FogStart) / max(FogEnd - FogStart, 0.0001), 0.0, 1.0);
+}
 
 void main()
 {
@@ -37,7 +53,8 @@ void main()
     float reflectionWeight = clamp(0.08 + 0.80 * fresnel, 0.0, 1.0);
     vec3 waterColor = mix(transmitted, reflected, reflectionWeight);
     float alpha = mix(0.76, 0.96, fresnel);
-    FragColor = vec4(waterColor, alpha);
+    float fog = CalculateFogFactor(distance(cameraPos, WorldPos));
+    FragColor = vec4(mix(waterColor, FogColor.rgb, fog), alpha);
 }
 
 
